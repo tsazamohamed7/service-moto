@@ -3,7 +3,6 @@ import { ref } from 'vue';
 
 export const useBikeStore = defineStore('bikes', () => {
   const bikes = ref([]);
-  const serviceLogs = ref([]);
   const loading = ref(false);
   const error = ref(null);
 
@@ -28,19 +27,39 @@ export const useBikeStore = defineStore('bikes', () => {
     }
   }
 
-  async function refreshData() {
-    const bikeData = await apiCall('bikes_list');
-    if (bikeData) {
-      bikes.value = bikeData;
-      // Fetch logs for all bikes
-      const allLogs = [];
-      for (const bike of bikes.value) {
-        const logs = await apiCall('service_logs_list', { bike_id: bike.id });
-        if (logs) allLogs.push(...logs);
-      }
-      serviceLogs.value = allLogs;
+  async function list() {
+    const data = await apiCall('bikes_list');
+    if (data) {
+      bikes.value = data;
     }
+    return data;
   }
 
-  return { bikes, serviceLogs, loading, error, refreshData, apiCall };
+  async function create(formData) {
+    return apiCall('bikes_create', formData);
+  }
+
+  async function update(id, formData) {
+    return apiCall('bikes_update', { id, ...formData });
+  }
+
+  async function delete_(id) {
+    return apiCall('bikes_delete', { id });
+  }
+
+  async function refreshData() {
+    return list();
+  }
+
+  return {
+    bikes,
+    loading,
+    error,
+    list,
+    create,
+    update,
+    delete_,
+    refreshData,
+    apiCall
+  };
 });

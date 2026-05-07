@@ -74,20 +74,34 @@
       </div>
     </div>
   </div>
+
+  <!-- Modal for adding new service log -->
+  <LogFormModal 
+    :show="showLogModal"
+    :bikes="store.bikes"
+    @close="showLogModal = false"
+    @save="saveServiceLog"
+  />
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useBikeStore } from '@/stores/bikeStore';
+import LogFormModal from '@/components/LogFormModal.vue';
 
 const store = useBikeStore();
 const route = useRoute();
 const selectedBikeFilter = ref(null);
+const showLogModal = ref(false);
 
 onMounted(() => {
   if (route.query.bikeId) {
-    selectedBikeFilter.ref = route.query.bikeId;
+    selectedBikeFilter.value = route.query.bikeId;
+  }
+  // Load data on mount
+  if (store.bikes.length === 0) {
+    store.refreshData();
   }
 });
 
@@ -124,6 +138,14 @@ const formatDate = (dateStr) => {
     month: 'short',
     day: 'numeric'
   });
+};
+
+const saveServiceLog = async (formData) => {
+  const result = await store.apiCall('service_logs_create', formData);
+  if (result) {
+    await store.refreshData();
+    showLogModal.value = false;
+  }
 };
 
 const deleteLog = async (id) => {
